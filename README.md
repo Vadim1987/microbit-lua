@@ -137,8 +137,8 @@ calls it and hands its own serial port over to the link.
 
 - `listen(name)` waits for the board with that five-letter name to call,
   or for any board when no name is given, and serves only the board that
-  called. It sends a beacon every one to two seconds, saying who it is
-  and whom it waits for. Ctrl+C or Ctrl+D on its own port ends it. What a
+  called. It sends a beacon every one to two seconds, even while a
+  command runs, saying who it is and whom it waits for. Ctrl+C or Ctrl+D on its own port ends it. What a
   handler prints on a listening board goes to the board that called, and
   to the board's own port while no caller is there or after a send to it
   failed, until the caller sends again.

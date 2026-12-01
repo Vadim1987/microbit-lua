@@ -473,6 +473,7 @@ function listen(name)
   end
   active_session = saved
   listening = false
+  radio.beacon(false)
   radio.close()
 end
 

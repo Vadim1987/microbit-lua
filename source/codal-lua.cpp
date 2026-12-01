@@ -1551,7 +1551,13 @@ static uint8_t radio_out = 0;   /* number of the last sent */
 static uint8_t radio_in = 0;    /* number of the last taken */
 static bool radio_calling = false;      /* this end called */
 static uint64_t radio_heard = 0;        /* the far end's last beacon */
-static uint64_t radio_beacon_due = 0;
+
+/* What the beacons say: who this board is and, if it waits for
+ * one board, which; no length while none go out. Each start of
+ * the beacons has a number of its own. */
+static char radio_beacon_body[RADIO_NAME * 2];
+static int radio_beacon_len = 0;
+static intptr_t radio_beacon_run = 0;
 
 /* kind, link, number, then body */
 static int radio_put(uint8_t kind, uint8_t link, uint8_t num,
@@ -1790,6 +1796,38 @@ static bool radio_one(uint8_t kind, const char *body, int len)
     return false;
 }
 
+/* Beacons go out from a fiber of their own, so that they go on
+ * while a command runs: whenever it sleeps, waits for an answer
+ * or prints. A fiber ends at its first wake after the beacons
+ * stopped or started again. */
+static void radio_beacons(void *run)
+{
+    while ((intptr_t)run == radio_beacon_run) {
+        radio_put(RADIO_BEACON, 0, 0, radio_beacon_body,
+                  radio_beacon_len);
+        uBit.sleep(RADIO_BEACON_GAP + uBit.random(RADIO_BEACON_GAP));
+    }
+}
+
+/* listen() calls it at every turn of its loop, since it learns
+ * whom it waits for when a board calls */
+static int radio_beacon(lua_State *L)
+{
+    if (lua_isboolean(L, 1) && !lua_toboolean(L, 1)) {
+        radio_beacon_len = 0;
+        radio_beacon_run++;
+        return 0;
+    }
+    const char *awaited = radio_opt_name(L, 1);
+    if (radio_beacon_len == 0) {
+        memcpy(radio_beacon_body, microbit_friendly_name(), RADIO_NAME);
+        create_fiber(radio_beacons, (void *)++radio_beacon_run);
+    }
+    if (awaited) memcpy(radio_beacon_body + RADIO_NAME, awaited, RADIO_NAME);
+    radio_beacon_len = awaited ? RADIO_NAME * 2 : RADIO_NAME;
+    return 0;
+}
+
 #define LUA_RADIO_FUNCTIONS						\
     F(setTransmitPower, {						\
                     int power = luaL_checkint(L, 1);			\
@@ -1928,19 +1966,11 @@ static bool radio_one(uint8_t kind, const char *body, int len)
                     }							\
                     return 0;						\
                   })							\
-/* beacon([name]) -- once one is due, a listening board says
- * who it is and, with a name, which board it waits for */		\
-    F(beacon,     { const char *awaited = radio_opt_name(L, 1);		\
-                    char b[RADIO_NAME * 2];				\
-                    if (uBit.systemTime() < radio_beacon_due) return 0;	\
-                    memcpy(b, microbit_friendly_name(), RADIO_NAME);	\
-                    if (awaited) memcpy(b + RADIO_NAME, awaited, RADIO_NAME); \
-                    radio_put(RADIO_BEACON, 0, 0, b,			\
-                      awaited ? RADIO_NAME * 2 : RADIO_NAME);		\
-                    radio_beacon_due = uBit.systemTime()		\
-                      + RADIO_BEACON_GAP + uBit.random(RADIO_BEACON_GAP); \
-                    return 0;						\
-                  })							\
+/* beacon([name]) -- from now on, every one to two seconds, a
+ * listening board says who it is and, with a name, which board
+ * it waits for, even while a command runs; beacon(false) stops
+ * it */								\
+    F(beacon,     { return radio_beacon(L); })			\
 /* scan() -> {friendlyName = boolean}: the boards whose
  * beacons are heard within three of the longest gaps, each
  * true if it waits for this board, false if for another */		\
