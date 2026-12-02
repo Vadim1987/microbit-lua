@@ -176,8 +176,8 @@ int tpbot2_set_speed(lua_State *L) {
 // a 360 degree servo's angle, or a continuous servo's speed, 90 for still.
 int tpbot2_set_servo(lua_State *L) {
   char params[2];
-  params[0] = (char)whole_at(L, 1, 0, 255);
-  params[1] = (char)whole_at(L, 2, 0, 255);
+  params[0] = (char)whole_at(L, 1, 1, 4);
+  params[1] = (char)whole_at(L, 2, 0, 180);
   return sent(L, to_edu(32, params, 2));
 }
 
