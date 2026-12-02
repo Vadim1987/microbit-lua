@@ -181,6 +181,15 @@ int tpbot2_set_servo(lua_State *L) {
   return sent(L, to_edu(32, params, 2));
 }
 
+int tpbot_set_servo(lua_State *L) {
+  char frame[4];
+  frame[0] = 15 + (char)whole_at(L, 1, 1, 4);
+  frame[1] = (char)whole_at(L, 2, 0, 180);
+  frame[2] = 0;
+  frame[3] = 0;
+  return sent(L, to_robot(frame, 4));
+}
+
 // pxt-TPBot's adjustMotorSpeed and resetMotorAdjust, as they send them:
 // one parameter, 0, which "" holds
 int tpbot2_adjust_motor_speed(lua_State *L) {

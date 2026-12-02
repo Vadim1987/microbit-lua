@@ -15,6 +15,7 @@ extern "C" {
 #define TPBOT_FUNCTIONS                                 \
     X(set_car_light,    tpbot_set_car_light)            \
     X(set_motors_speed, tpbot_set_motors_speed)         \
+    X(set_servo,        tpbot_set_servo)		\
     X(info,             tpbot_info)                     \
     X(get_distance,     tpbot_get_distance)             \
     X(echo,             tpbot_echo)
