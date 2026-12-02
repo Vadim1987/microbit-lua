@@ -1424,8 +1424,14 @@ void stop_vibrate() {
     F(vibrate,    { int time = luaL_optint(L, 1, 1000);			\
                     uBit.io.P16.setDigitalValue(0);			\
                     after((uint32_t)time, stop_vibrate);		\
-                    return(0);						\
-    })
+                    return 0;						\
+                  })							\
+    F(position,   { int x = uBit.io.P1.getAnalogValue() - 512;		\
+                    int y = uBit.io.P2.getAnalogValue() - 512;		\
+                    lua_pushnumber(L, (lua_Number)x / 512.0);		\
+                    lua_pushnumber(L, (lua_Number)y / 512.0);		\
+                    return 2;						\
+                  })
 
 // Nezha 2 takes 8-byte commands: 255, 249, the motor (argument 1), then
 // five bytes.
