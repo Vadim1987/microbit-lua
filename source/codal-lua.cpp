@@ -1420,11 +1420,53 @@ void stop_vibrate() {
   uBit.io.P16.setDigitalValue(1);
 }
 
+Pin *joystick_pin(lua_State *L) {
+  size_t len;
+  const char *a = luaL_checklstring(L, 1, &len);
+  if(len != 1) return NULL;
+  switch(a[0]) {
+    case 'A':
+    case 'a':
+      return &uBit.io.P5;
+    case 'B':
+    case 'b':
+      return &uBit.io.P11;
+    case 'C':
+    case 'c':
+      return &uBit.io.P12;
+    case 'D':
+    case 'd':
+      return &uBit.io.P13;
+    case 'E':
+    case 'e':
+      return &uBit.io.P14;
+    case 'F':
+    case 'f':
+      return &uBit.io.P15;
+    default:
+      return NULL;
+  }
+}
+
 #define LUA_JOYSTICK_FUNCTIONS						\
     F(vibrate,    { int time = luaL_optint(L, 1, 1000);			\
                     uBit.io.P16.setDigitalValue(0);			\
                     after((uint32_t)time, stop_vibrate);		\
                     return 0;						\
+                  })							\
+    F(getButtonPin, {							\
+                    Pin *p = joystick_pin(L);				\
+                    if(p == NULL) return 0;				\
+                    lua_pushlightuserdata(L, p);			\
+                    return(1);						\
+                  })							\
+    F(isDown,     { int r;						\
+                    Pin *p = joystick_pin(L);				\
+                    if(p == NULL) return 0;				\
+                    r = p -> getDigitalValue();				\
+                    if(r != 0 && r != 1) return 0;			\
+                    lua_pushboolean(L, !r);				\
+                    return(1);						\
                   })							\
     F(position,   { int x = uBit.io.P1.getAnalogValue() - 512;		\
                     int y = uBit.io.P2.getAnalogValue() - 512;		\
