@@ -2207,12 +2207,22 @@ static int color_number(const float hsv[3]) {
 }
 
 const int digitalRJ[] = { 8, 12, 14, 16 };
+const int analogRJ[] = { 1, 2, 13, 15 };
+
+int getPort(lua_State *L) {
+  int port = luaL_checkint(L, 1);
+  luaL_constcheck(L, 1 <= port && port <= 4, 1, "RJ port 1 to 4");
+  return port - 1;
+}
 
 #define LUA_PLANETX_FUNCTIONS						\
-   F(getDigitalPin, { int port = luaL_checkint(L, 1);			\
-                    luaL_constcheck(L, 1 <= port && port <= 4, 1,	\
-                                    "RJ port 1 to 4");			\
-                    int pin = digitalRJ[port - 1];			\
+   F(getDigitalPin, {							\
+                    int pin = digitalRJ[getPort(L)];			\
+                    lua_pushlightuserdata(L, &uBit.io.pin[pin]);	\
+                    return 1;						\
+                  })							\
+   F(getAnalogPin, {							\
+                    int pin = analogRJ[getPort(L)];			\
                     lua_pushlightuserdata(L, &uBit.io.pin[pin]);	\
                     return 1;						\
                   })							\
