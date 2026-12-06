@@ -2235,14 +2235,6 @@ int getPort(lua_State *L) {
                     }							\
                     return 1;						\
                   })							\
-   F(neopixel_send, {							\
-                    Pin *pin = luaL_checkPin(L, 1);			\
-                    size_t length;					\
-                    const unsigned char *str =	(const unsigned char*)	\
-                      luaL_checklstring(L, 2, &length);			\
-                    codal::neopixel_send_buffer(*pin, str, length);	\
-                    return 0;						\
-                  })							\
 /* gesture() -> 1 right, 2 left, 3 up, 4 down, 5 forward, 6 backward,	\
    7 clockwise, 8 counter-clockwise, 9 wave, or 0. A gesture counts	\
    only if its flag is the only one raised, as with Elecfreaks, but a	\
@@ -2280,6 +2272,38 @@ int getPort(lua_State *L) {
                   })
 
 #define LUA_PLANETX_COUNT 7
+
+#define LUA_NEOPIXEL_FUNCTIONS						\
+   F(send,        { Pin *pin = luaL_checkPin(L, 1);			\
+                    size_t length;					\
+                    const unsigned char *str =	(const unsigned char*)	\
+                      luaL_checklstring(L, 2, &length);			\
+                    codal::neopixel_send_buffer(*pin, str, length);	\
+                    return 0;						\
+                  })							\
+   F(clear,       { Pin *pin = luaL_checkPin(L, 1);			\
+                    int length = 3 * luaL_optint(L, 2, 10);		\
+                    luaL_constcheck(L, length >= 0, 2, "negative");	\
+                    unsigned char str[length];				\
+                    for(int i = 0; i < length; i++) str[i] = 0;		\
+                    codal::neopixel_send_buffer(*pin,			\
+                      (const unsigned char *)str, length);		\
+                    return 0;						\
+                  })							\
+   F(color,       { int c = luaL_checkint(L, 1);			\
+                    int b = luaL_optint(L, 2, 64);			\
+                    const char s[] = "GRB";				\
+                    char *p = (char *)s;				\
+                    luaL_constcheck(L, c >= 0 && c <= 7, 1,		\
+                      "color from 0 to 7");				\
+                    luaL_constcheck(L, b >= 0 && b <= 255, 2,		\
+                      "brightness from 0 to 255");			\
+                    for(int m = 4; m; m>>=1) *(p++) = (c & m) ? b : 0;	\
+                    lua_pushlstring(L, s, 3);				\
+                    return 1;						\
+                  })
+
+#define LUA_NEOPIXEL_COUNT 1
 
 #define LUA_CODAL_CONSTANTS \
     C(MICROBIT_ID_LOGO) \
@@ -2375,6 +2399,10 @@ LUA_JOYSTICK_FUNCTIONS
 LUA_NEZHA2_FUNCTIONS
 #undef F
 
+#define F(name, body) static int l_neopixel_##name(lua_State *L) body
+LUA_NEOPIXEL_FUNCTIONS
+#undef F
+
 // One entry per public name of an API namespace: a method (func set) or an
 // event constant (func NULL, value set). Kept in flash; the namespace tables
 // reference these arrays and materialise entries on first access.
@@ -2451,6 +2479,13 @@ static const LuaApi l_radio[] = {
 #define F(name, body) {#name, l_i2c_##name, 0},
 static const LuaApi l_i2c[] = {
     LUA_I2C_FUNCTIONS
+    {NULL, NULL, 0}
+};
+#undef F
+
+#define F(name, body) {#name, l_neopixel_##name, 0},
+static const LuaApi l_neopixel[] = {
+    LUA_NEOPIXEL_FUNCTIONS
     {NULL, NULL, 0}
 };
 #undef F
@@ -2636,6 +2671,7 @@ static const LuaModule lua_modules[] = {
   {"microbit.ble.uart",      l_ble_uart},
 #endif
   {"planetx",                l_planetx},
+  {"neopixel",               l_neopixel},
   {"tpbot",                  l_tpbot},
   {"robot",                  l_robot},
   {"tpbot2",                 l_tpbot2},
