@@ -79,6 +79,18 @@ void tpbot_sleep_ms(long ms) {
   bus.clock += ms;
 }
 
+// The line sensors: a line under the right one. Watching them shows in
+// the frames.
+int tpbot_line(void) {
+  return 2;
+}
+
+void tpbot_line_events(lua_State *L, int on, lua_CFunction handle) {
+  (void)L;
+  (void)handle;
+  say(on ? "watch line|" : "unwatch line|");
+}
+
 // Which module's require a case runs under
 enum module { TPBOT, TPBOT2 };
 
@@ -133,6 +145,9 @@ static const struct test {
 
   {TPBOT, "return tpbot.get_distance()", CLASSIC, "", "171.5"},
   {TPBOT, "return tpbot.get_distance(340)", CLASSIC, "", "170"},
+  {TPBOT, "return tpbot.getLine()", CLASSIC, "", "2"},
+  {TPBOT, "tpbot.watchLine(true)", CLASSIC, "watch line|", ""},
+  {TPBOT, "tpbot.watchLine(false)", CLASSIC, "unwatch line|", ""},
   {TPBOT, "return tpbot.echo()", CLASSIC, "", "1000"},
   {TPBOT, "return tpbot.echo(3)", CLASSIC, "sleep 60|sleep 60|sleep 60|",
    "1000"},
@@ -163,6 +178,8 @@ static const struct test {
    "FF F9 10 03 1E 1E 00 refused|", robot_no_answer},
   {TPBOT2, "return tpbot2.get_distance()", EDU, "", "171.5"},
   {TPBOT2, "return tpbot2.echo()", EDU, "", "1000"},
+  {TPBOT2, "return tpbot2.getLine()", EDU, "", "2"},
+  {TPBOT2, "tpbot2.watchLine(true)", EDU, "watch line|", ""},
 
   // a distance or a turn returns once its frame is sent, under 1 does
   // nothing, and the size must fit two bytes

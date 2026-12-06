@@ -11,17 +11,20 @@ extern "C" {
 #include "lua.h"
 
 // The tpbot module, as X(Lua name, C function): the TPBot Classic's
-// commands, each sending one Classic frame and returning.
+// commands, each sending one Classic frame and returning, and its line
+// sensors.
 #define TPBOT_FUNCTIONS                                 \
     X(set_car_light,    tpbot_set_car_light)            \
     X(set_motors_speed, tpbot_set_motors_speed)         \
     X(set_servo,        tpbot_set_servo)		\
     X(info,             tpbot_info)                     \
     X(get_distance,     tpbot_get_distance)             \
-    X(echo,             tpbot_echo)
+    X(echo,             tpbot_echo)                     \
+    X(getLine,          tpbot_get_line)                 \
+    X(watchLine,        tpbot_watch_line)
 
 // The tpbot2 module: the TPBot Edu's commands, each sending one Edu frame
-// and returning, and whether its last move still runs.
+// and returning, whether its last move still runs, and its line sensors.
 #define TPBOT2_FUNCTIONS                                \
     X(set_car_light,    tpbot2_set_car_light)           \
     X(set_motors_speed, tpbot2_set_motors_speed)        \
@@ -36,7 +39,9 @@ extern "C" {
     X(reset_motor_adjust, tpbot2_reset_motor_adjust)    \
     X(info,             tpbot_info)                     \
     X(get_distance,     tpbot_get_distance)             \
-    X(echo,             tpbot_echo)
+    X(echo,             tpbot_echo)                     \
+    X(getLine,          tpbot_get_line)                 \
+    X(watchLine,        tpbot2_watch_line)
 
 #define X(name, function) int function(lua_State *L);
 TPBOT_FUNCTIONS
@@ -66,6 +71,15 @@ int tpbot_echo_us(void);
 
 // The longest a sonar's echo lasts, with nothing in front of it.
 #define ECHO_LONGEST_US 60000
+
+// The line sensors under the robot, 1 for a line under the left one, 2
+// under the right, 3 under both.
+int tpbot_line(void);
+
+// With on, from now on raise an event at each edge of the line sensors,
+// with their state and the microseconds since now, which the script's
+// handler table routes to handle; without, stop.
+void tpbot_line_events(lua_State *L, int on, lua_CFunction handle);
 
 // Milliseconds since the board started.
 unsigned long tpbot_now_ms(void);

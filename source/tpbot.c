@@ -5,7 +5,8 @@
 // Based on https://github.com/elecfreaks/pxt-TPBot (V1.ts for the Classic,
 // V2.ts for the Edu). tpbot has the Classic's commands and tpbot2 the
 // Edu's, each as its robot takes them: a command sends its robot's frame
-// and returns. Both have info, which tells the robots apart, and the sonar.
+// and returns. Both have info, which tells the robots apart, the sonar
+// and the line sensors.
 
 #include <stdlib.h>
 
@@ -303,3 +304,33 @@ int tpbot_echo(lua_State *L) {
   lua_pushnumber(L, (lua_Number)sum / kept);
   return 1;
 }
+
+// The line sensors. getLine() gives them as 0 to 3: 1 for a line under the
+// left, 2 under the right, 3 under both. watchLine(on) has each of their
+// edges call onLineChange(state, time) of the module watching, time in
+// microseconds since watching began.
+static const char *line_module;
+
+int tpbot_get_line(lua_State *L) {
+  lua_pushinteger(L, tpbot_line());
+  return 1;
+}
+
+static int line_event(lua_State *L) {
+  lua_getglobal(L, line_module);
+  lua_getfield(L, -1, "onLineChange");
+  if (!lua_isfunction(L, -1)) return 0;
+  lua_pushvalue(L, 1);
+  lua_pushvalue(L, 2);
+  lua_call(L, 2, 0);
+  return 0;
+}
+
+static int watch_line(lua_State *L, const char *module) {
+  line_module = module;
+  tpbot_line_events(L, lua_toboolean(L, 1), line_event);
+  return 0;
+}
+
+int tpbot_watch_line(lua_State *L) { return watch_line(L, "tpbot"); }
+int tpbot2_watch_line(lua_State *L) { return watch_line(L, "tpbot2"); }
